@@ -1,4 +1,3 @@
-icon: fa-bolt
 client_tabs:
     thunderbolt-tab:
         view: thunderbolt_tab
