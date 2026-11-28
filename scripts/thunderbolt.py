@@ -22,10 +22,8 @@ def get_thunderbolt_info():
     (output, unused_error) = proc.communicate()
 
     try:
-        try:
-            plist = plistlib.readPlistFromString(output)
-        except AttributeError as e:
-            plist = plistlib.loads(output)
+
+        plist = plistlib.loads(output)
         # system_profiler xml is an array
         sp_dict = plist[0]
         items = sp_dict['_items']
@@ -67,6 +65,8 @@ def flatten_thunderbolt_info(array, localization):
                 device['vendor'] = obj[item]
             elif item == 'aapl_serial_number_key' or item == 'serial_number' or item == 'device_serial_number':
                 device['device_serial_number'] = obj[item]
+            elif item == 'switch_uid_key':
+                device['switch_uid_key'] = obj[item]
 
         # Only append device if it has a name
         if 'name' in device:
@@ -82,6 +82,14 @@ def main():
         localization = FoundationPlist.readPlist('/System/Library/SystemProfiler/SPThunderboltReporter.spreporter/Contents/Resources/en.lproj/Localizable.strings')
     elif os.path.isfile('/System/Library/SystemProfiler/SPThunderboltReporter.spreporter/Contents/Resources/English.lproj/Localizable.strings'):
         localization = FoundationPlist.readPlist('/System/Library/SystemProfiler/SPThunderboltReporter.spreporter/Contents/Resources/English.lproj/Localizable.strings')
+    elif os.path.isfile('/System/Library/SystemProfiler/SPThunderboltReporter.spreporter/Contents/Resources/Localizable.loctable'):
+        localization_dict = FoundationPlist.readPlist('/System/Library/SystemProfiler/SPThunderboltReporter.spreporter/Contents/Resources/Localizable.loctable')
+        if "en" in localization_dict:
+            localization = localization_dict["en"]
+        elif "English" in localization_dict:
+            localization = localization_dict["English"]
+        else:
+            localization = {}
     else:
         localization = {}
 
@@ -91,13 +99,11 @@ def main():
     result = flatten_thunderbolt_info(info, localization)
 
     # Write thunderbolt results to cache
+
     cachedir = '%s/cache' % os.path.dirname(os.path.realpath(__file__))
     output_plist = os.path.join(cachedir, 'thunderbolt.plist')
-    try:
-        plistlib.writePlist(result, output_plist)
-    except:
-        with open(output_plist, 'wb') as fp:
-            plistlib.dump(result, fp, fmt=plistlib.FMT_XML)
+    with open(output_plist, 'wb') as fp:
+        plistlib.dump(result, fp, fmt=plistlib.FMT_XML)
 
 if __name__ == "__main__":
     main()

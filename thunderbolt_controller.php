@@ -8,23 +8,23 @@
  **/
 class Thunderbolt_controller extends Module_controller
 {
-	
-	/*** Protect methods with auth! ****/
-	function __construct()
-	{
-		// Store module path
-		$this->module_path = dirname(__FILE__);
-	}
+    
+    /*** Protect methods with auth! ****/
+    function __construct()
+    {
+        // Store module path
+        $this->module_path = dirname(__FILE__);
+    }
 
-	/**
-	 * Default method
-	 * @author avb
-	 *
-	 **/
-	function index()
-	{
-		echo "You've loaded the thunderbolt module!";
-	}
+    /**
+     * Default method
+     * @author avb
+     *
+     **/
+    function index()
+    {
+        echo "You've loaded the thunderbolt module!";
+    }
 
    /**
      * Get Thunderbolt device names for widget
@@ -44,32 +44,41 @@ class Thunderbolt_controller extends Module_controller
         $out = array();
         $queryobj = new Thunderbolt_model;
         foreach ($queryobj->query($sql) as $obj) {
+            // SQL only selects count + name (widget search_key/badge).
+            // Do not touch $obj->type — undefined under display_errors breaks JSON.
             if ("$obj->count" !== "0") {
-                $obj->type = $obj->type ? $obj->type : 'Unknown';
                 $out[] = $obj;
             }
         }
 
         jsonView($out);
      }
-    
+
    /**
      * Retrieve data in json format
      *
+     * @return void
+     * @author tuxudo
      **/
     public function get_data($serial_number = '')
     {
-        // Remove non-serial number characters
-        $serial_number = preg_replace("/[^A-Za-z0-9_\-]]/", '', $serial_number);
-
-        $sql = "SELECT name, vendor, current_speed, device_serial_number
-                        FROM thunderbolt 
-                        WHERE serial_number = '$serial_number'";
+        // Sanitize input - fix regex pattern and validate
+        $serial_number = preg_replace("/[^A-Za-z0-9_\-]+/", '', $serial_number);
         
+        if (empty($serial_number)) {
+            $obj = new View();
+            $obj->view('json', array('msg' => []));
+            return;
+        }
+
+        // Use parameterized query to prevent SQL injection
+        $sql = "SELECT `name`, `connected`, `vendor`, `current_speed`, `device_serial_number`, `timestamp`
+                        FROM thunderbolt 
+                        WHERE serial_number = ?";
+
         $obj = new View();        
         $queryobj = new Thunderbolt_model();
-        $thunderbolt_tab = $queryobj->query($sql);
+        $thunderbolt_tab = $queryobj->query($sql, [$serial_number]);
         $obj->view('json', array('msg' => current(array('msg' => $thunderbolt_tab)))); 
     }
-		
 } // End class Thunderbolt_controller
