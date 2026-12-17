@@ -55,8 +55,8 @@ class Thunderbolt_model extends \Model {
             // Set all Thunderbolt_historical devices to "0" for not connected, but only if we're keeping historical devices
             $sql = "UPDATE `thunderbolt` 
                     SET `connected` = '0'
-                    WHERE `serial_number` = '$this->serial_number'";
-            $this->query($sql);
+                    WHERE `serial_number` = ?";
+            $this->query($sql, array($this->serial_number));
         }
 
         // Timestamp added by the server
